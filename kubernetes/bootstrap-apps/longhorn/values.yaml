@@ -9,7 +9,12 @@ defaultSettings:
   # 2 workers -> 2 replicas max.
   defaultReplicaCount: 2
   # Thin VMDKs on the shared datastore; allow scheduling beyond per-disk size.
-  storageOverProvisioningPercentage: 200
+  # 2026-12-15: 200 -> 300. At 200% the ~105 of 112 GiB "promised" per worker
+  # blocked new volumes (fita) while real use was ~10 of 80 GiB. Real-space
+  # guard unchanged: storageMinimalAvailablePercentage (25%) still refuses new
+  # replicas when a disk is actually that full. Applied live with
+  #   kubectl -n longhorn-system patch settings.longhorn.io   #     storage-over-provisioning-percentage --type=merge -p '{"value":"300"}'
+  storageOverProvisioningPercentage: 300
 
 persistence:
   # Make "longhorn" the default StorageClass (2 replicas).
