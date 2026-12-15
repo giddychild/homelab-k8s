@@ -1,0 +1,45 @@
+# Hub Argo CD (homelab) -> apps-prod, namespace fita-staging. Unlike money /
+# learnquest, the chart lives in the PRIVATE app repo (deploy/helm/fita), so the
+# hub needs a repository credential first (repo-fita-scholarship.yaml).
+# Automated sync: every commit to main that changes the chart or
+# values-staging.yaml (e.g. an image.tag bump) rolls out.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: fita-staging
+  namespace: argocd
+  annotations:
+    # Server-side diff hides CRD-defaulted fields (ExternalSecret, CNPG) that
+    # otherwise show as permanent OutOfSync drift. Same as money.
+    argocd.argoproj.io/compare-options: ServerSideDiff=true
+spec:
+  project: fita
+  source:
+    repoURL: https://github.com/giddychild/fita-scholarship.git
+    targetRevision: main
+    path: deploy/helm/fita
+    helm:
+      releaseName: fita-staging
+      valueFiles:
+        - values-staging.yaml
+  destination:
+    server: https://192.168.216.204:6443   # apps-prod (as registered in the hub)
+    namespace: fita-staging
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true   # CNPG / large CRDs
+    managedNamespaceMetadata:
+      labels:
+        # Every pod in the chart meets "restricted".
+        pod-security.kubernetes.io/enforce: restricted
+        pod-security.kubernetes.io/warn: restricted
+    retry:
+      limit: 5
+      backoff:
+        duration: 30s
+        factor: 2
+        maxDuration: 5m

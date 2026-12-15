@@ -1,0 +1,23 @@
+# AppProject fencing what the private fita-scholarship repo may deploy:
+# only its own two namespaces on apps-prod, and no cluster-scoped kinds
+# except the Namespace that CreateNamespace=true makes.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: fita
+  namespace: argocd
+spec:
+  description: FITA Scholarship app (private repo giddychild/fita-scholarship)
+  sourceRepos:
+    - https://github.com/giddychild/fita-scholarship.git
+  destinations:
+    - server: https://192.168.216.204:6443   # apps-prod
+      namespace: fita-staging
+    - server: https://192.168.216.204:6443
+      namespace: fita-prod
+  clusterResourceWhitelist:
+    - { group: "", kind: Namespace }
+  # Everything namespaced is allowed (Deployments, CNPG Clusters, ExternalSecrets,
+  # CiliumNetworkPolicies, ...). Tighten to a list if you prefer.
+  namespaceResourceWhitelist:
+    - { group: "*", kind: "*" }
